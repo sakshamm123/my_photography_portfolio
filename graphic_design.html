@@ -129,8 +129,19 @@
             height: 100%;
             object-fit: contain;
             object-position: center;
-            clip-path: inset(0 calc(100% - var(--reveal-position)) 0 0);
             pointer-events: none;
+        }
+
+        .comparison[data-orientation="vertical"] .comparison__original {
+            clip-path: inset(0 calc(100% - var(--reveal-position)) 0 0);
+        }
+
+        .comparison[data-orientation="horizontal"] {
+            touch-action: pan-x;
+        }
+
+        .comparison[data-orientation="horizontal"] .comparison__original {
+            clip-path: inset(0 0 calc(100% - var(--reveal-position)) 0);
         }
 
         .comparison__labels {
@@ -142,6 +153,14 @@
             display: flex;
             justify-content: space-between;
             pointer-events: none;
+        }
+
+        .comparison[data-orientation="horizontal"] .comparison__labels {
+            right: 14px;
+            bottom: 14px;
+            left: auto;
+            flex-direction: column;
+            justify-content: space-between;
         }
 
         .comparison__labels span {
@@ -167,6 +186,12 @@
             opacity: 0;
         }
 
+        .comparison[data-orientation="horizontal"] .comparison__range {
+            direction: ltr;
+            cursor: ns-resize;
+            writing-mode: vertical-lr;
+        }
+
         .comparison__divider {
             position: absolute;
             z-index: 2;
@@ -178,6 +203,16 @@
             box-shadow: 0 0 12px rgba(0,0,0,0.65);
             pointer-events: none;
             transform: translateX(-50%);
+        }
+
+        .comparison[data-orientation="horizontal"] .comparison__divider {
+            top: var(--reveal-position);
+            right: 0;
+            bottom: auto;
+            left: 0;
+            width: auto;
+            height: 2px;
+            transform: translateY(-50%);
         }
 
         .comparison__divider::after {
@@ -195,6 +230,33 @@
             line-height: 34px;
             text-align: center;
             transform: translate(-50%, -50%);
+        }
+
+        .comparison[data-orientation="horizontal"] .comparison__divider::after {
+            content: "↕";
+        }
+
+        .comparison__toggle {
+            position: absolute;
+            z-index: 4;
+            top: 14px;
+            left: 50%;
+            padding: 7px 11px;
+            border: 1px solid var(--line);
+            border-radius: 999px;
+            background: rgba(13,13,12,0.82);
+            color: var(--ink);
+            cursor: pointer;
+            font: inherit;
+            font-size: 0.68rem;
+            font-weight: 700;
+            letter-spacing: 0.04rem;
+            transform: translateX(-50%);
+        }
+
+        .comparison__toggle:focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 3px;
         }
 
         .comparison__range:focus-visible {
@@ -280,11 +342,12 @@
 
         <section class="gallery" aria-label="Graphic design portfolio">
             <figure class="artwork">
-                <div class="comparison">
+                <div class="comparison" data-orientation="vertical">
                     <img class="comparison__image" src="pics/Illustrations/Qubec-city.jpg" alt="Quebec City travel poster design featuring the Chateau Frontenac">
                     <img class="comparison__image comparison__original" src="pics/Illustrations/IMG_6102%20-org.jpg" alt="" aria-hidden="true">
-                    <input class="comparison__range" type="range" min="0" max="100" value="50" aria-label="Reveal the original Quebec City photo">
+                    <input class="comparison__range" type="range" min="0" max="100" value="50" aria-label="Reveal the original Quebec City photo" aria-orientation="horizontal">
                     <span class="comparison__divider" aria-hidden="true"></span>
+                    <button class="comparison__toggle" type="button" aria-label="Switch to top-to-bottom split" aria-pressed="false">↔ Left / Right</button>
                     <div class="comparison__labels" aria-hidden="true">
                         <span>Original</span>
                         <span>Design</span>
@@ -294,11 +357,12 @@
                 <a class="artwork__link" href="pics/Illustrations/Qubec-city.jpg">Open artwork</a>
             </figure>
             <figure class="artwork">
-                <div class="comparison">
+                <div class="comparison" data-orientation="vertical">
                     <img class="comparison__image" src="pics/Illustrations/new_york-sol%20copy.jpg" alt="New York travel poster featuring the Statue of Liberty beneath the word Iconic">
                     <img class="comparison__image comparison__original" src="pics/Illustrations/new_york-sol%20org.jpg" alt="" aria-hidden="true">
-                    <input class="comparison__range" type="range" min="0" max="100" value="50" aria-label="Reveal the original New York photo">
+                    <input class="comparison__range" type="range" min="0" max="100" value="50" aria-label="Reveal the original New York photo" aria-orientation="horizontal">
                     <span class="comparison__divider" aria-hidden="true"></span>
+                    <button class="comparison__toggle" type="button" aria-label="Switch to top-to-bottom split" aria-pressed="false">↔ Left / Right</button>
                     <div class="comparison__labels" aria-hidden="true">
                         <span>Original</span>
                         <span>Design</span>
@@ -314,13 +378,35 @@
     <script>
         document.querySelectorAll(".comparison__range").forEach((range) => {
             const comparison = range.closest(".comparison");
-            if (!comparison) return;
+            const toggle = comparison && comparison.querySelector(".comparison__toggle");
+            if (!comparison || !toggle) return;
+            const rangeLabel = range.getAttribute("aria-label");
 
             const updateReveal = () => {
                 comparison.style.setProperty("--reveal-position", `${range.value}%`);
             };
 
+            const updateOrientation = () => {
+                const isHorizontal = comparison.dataset.orientation === "horizontal";
+                toggle.textContent = isHorizontal ? "↕ Top / Bottom" : "↔ Left / Right";
+                toggle.setAttribute("aria-label", isHorizontal
+                    ? "Switch to left-to-right split"
+                    : "Switch to top-to-bottom split");
+                toggle.setAttribute("aria-pressed", String(isHorizontal));
+                range.setAttribute("aria-orientation", isHorizontal ? "vertical" : "horizontal");
+                range.setAttribute("aria-label", `${rangeLabel} ${isHorizontal
+                    ? "top to bottom"
+                    : "left to right"}`);
+            };
+
             range.addEventListener("input", updateReveal);
+            toggle.addEventListener("click", () => {
+                comparison.dataset.orientation = comparison.dataset.orientation === "vertical"
+                    ? "horizontal"
+                    : "vertical";
+                updateOrientation();
+            });
+            updateOrientation();
             updateReveal();
         });
     </script>
